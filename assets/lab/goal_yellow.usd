@@ -1,0 +1,90 @@
+#usda 1.0
+(
+    customLayerData = {
+        string generated_by = "scripts/scene_setup/t3_export_lab_assets.py"
+        string source_sha256 = "0177b76eb67f003b41c532c2650fe5fd6f7f9c94ad149e9e10fda14bd1606c55"
+        string source_usd = "assets/scene_e0509_table_1112_v2.usd"
+    }
+    defaultPrim = "goal_yellow"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "goal_yellow" (
+    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysxRigidBodyAPI", "PhysicsMassAPI"]
+)
+{
+    float physics:mass = 0.05
+    bool physxRigidBody:enableCCD = 1
+    float physxRigidBody:sleepThreshold = 0
+
+    def Scope "Looks"
+    {
+        def Material "visual_material"
+        {
+            token outputs:surface.connect = </goal_yellow/Looks/visual_material/shader.outputs:surface>
+
+            def Shader "shader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float3 inputs:diffuseColor = (1, 1, 0)
+                token outputs:surface
+            }
+        }
+
+        def Material "HighFriction_Rubber" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 1.2
+            float physics:restitution = 0
+            float physics:staticFriction = 1.5
+        }
+    }
+
+    def Cylinder "Base" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        float3[] extent = [(-0.02, -0.02, -0.005), (0.02, 0.02, 0.005)]
+        double height = 0.01
+        rel material:binding = </goal_yellow/Looks/visual_material> (
+            bindMaterialAs = "weakerThanDescendants"
+        )
+        rel material:binding:physics = </goal_yellow/Looks/HighFriction_Rubber> (
+            bindMaterialAs = "weakerThanDescendants"
+        )
+        float physxCollision:contactOffset = 0.005
+        float physxCollision:minTorsionalPatchRadius = 0.8
+        float physxCollision:restOffset = 0.001
+        float physxCollision:torsionalPatchRadius = 1
+        double radius = 0.02
+        double3 xformOp:translate = (0, 0, 0.005)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cylinder "Pole" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        float3[] extent = [(-0.0075, -0.0075, -0.075), (0.0075, 0.0075, 0.075)]
+        double height = 0.15
+        rel material:binding = </goal_yellow/Looks/visual_material> (
+            bindMaterialAs = "weakerThanDescendants"
+        )
+        rel material:binding:physics = </goal_yellow/Looks/HighFriction_Rubber> (
+            bindMaterialAs = "weakerThanDescendants"
+        )
+        float physxCollision:contactOffset = 0.005
+        float physxCollision:minTorsionalPatchRadius = 0.8
+        float physxCollision:restOffset = 0.001
+        float physxCollision:torsionalPatchRadius = 1
+        double radius = 0.0075
+        double3 xformOp:translate = (0, 0, 0.085)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+

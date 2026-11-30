@@ -1,0 +1,101 @@
+mode: real
+robot:
+  namespace: dsr01
+  model: e0509
+  vel_scale: 1.0            # Phase-2 full speed (speed caps enforced directly by GuardedRobot & PushGuard)
+  acc_ratio: 2.0
+  rot_vel: 50.0             # deg/s
+  reach_tol: 0.002
+  # home_joints: [0, 0, 90, 0, 90, 0]   # 관절 홈 사용 시 (deg) — 펜던트에서 확인
+gripper_hw:                 # status read only (fixed_closed_pusher): no open/close/current commands are sent
+  transport: usb            # usb | flange
+  port: /dev/ttyUSB0
+  baudrate: 57600
+  dxl_id: 1
+  closed_position_range: [1050, 1250]   # TODO measure: present_position of the fully closed fingers
+camera:
+  model: D455
+  width: 1280
+  height: 720
+  fps: 30
+  serial: ""                # 여러 대 연결 시 지정
+  depth_offset_m: -0.0177   # calibrated against T1..T4 mechanical fingertip touches (removes +17.7 mm D455 IR subsurface bias)
+# tools/calibrate_camera.py 실행 결과로 자동 갱신
+T_base_camera:
+  - [1, 0, 0, 0]
+  - [0, 1, 0, 0]
+  - [0, 0, 1, 0]
+  - [0, 0, 0, 1]
+hsv:                        # tuned 2026-11-14 on real D455 + pegboard lighting
+  red:    [[0, 75, 50],   [11, 255, 255]]
+  red2:   [[168, 75, 50], [180, 255, 255]]
+  blue:   [[98, 60, 45],  [130, 255, 255]]
+  yellow: [[12, 65, 45],  [32, 255, 255]]
+perception:
+  n_frames: 2
+  observe_pose: [-0.28, 0.22, 0.28, 180.0, 155.0, 180.0]
+  heights:
+    top_band: 0.010
+  cube_fit:
+    max_shift_from_init: 0.025
+  goal_fit:
+    min_pole_points: 6
+    exclusion_margin: 0.018
+world_validation:
+  max_position_std_m: 0.008
+charuco:
+  squares_x: 5
+  squares_y: 7
+  square_len: 0.030         # m — 실제 인쇄 크기로
+  marker_len: 0.022
+  dictionary: DICT_5X5_100
+aruco:
+  dictionary: DICT_4X4_50
+  marker_id: 0
+  marker_len: 0.030         # m — 실측 확인 완료 (30x30 mm, outer box 40x40 mm)
+  outer_len: 0.040
+
+# ---- PRD v3.3 push stack (real). Measured 2026-11-14 on real pegboard (-X forward layout).
+table_center: [-0.45, 0.11]
+workspace:
+  x: [-0.74, -0.14]
+  y: [-0.18, 0.384]
+  z: [-0.015, 0.45]
+home_pose: [-0.28, 0.22, 0.28, 180.0, 180.0, 180.0]
+push_home_pose: [-0.28, 0.22, 0.28, 180.0, 155.0, 180.0]
+table:
+  xy_min: [-0.74, -0.18]    # measured white pegboard bounds in robot base frame [m] (includes Red/Yellow/Blue goals, excludes side desks)
+  xy_max: [-0.12, 0.384]
+  top_z: -0.0150            # T1..T4 mean -0.01575 m (+0.75 mm safety margin; T4 highest -0.0137 m keeps >=3.7 mm clearance)
+push_planner:
+  direct_lat_tol: 0.030     # avoids [direct_lat_tol, min_leg=0.050] dead zone on hand-placed cubes (all 6/6 feasible)
+  yaw_tol_deg: 30.0         # real 86-99 mm gates clear rotated 40 mm cube easily; check_leg sweeps exact rotated rect
+  entry_min: 0.025          # allows replanning partially advanced cubes & compact 6-cube layout
+  j3_limit_deg: 135.0       # margin 5 deg -> |J3| <= 130.0 deg (blocks 18:40 [-0.383,+0.087] self-collision & 16:10 SAFE_OFF2)
+  min_flange_radius: 0.375  # blocks wrist Body#4 vs Body#2 self-collision (18:40 dead pose had r_flange=0.3426 m at z=0.0405 m)
+  start_back_extra: 0.010   # matches Phase-2 PushSegment.start_pose() clearance behind cube
+  transit_speed: 0.18
+  push_speed: 0.085
+  allow_straddle_finish: true # finish-push unpassed cubes stopped straddling a gate line without hand reset
+push_segment:
+  approach_fast_speed: 0.15 # fast 150 mm/s transit + descent to +35 mm, then 50 mm/s soft landing
+  approach_speed: 0.05
+  yaw_truncate_deg: 46.0    # disable mid-push occluded-camera yaw truncation (max sym4 yaw err is 45 deg)
+  other_cube_move_fail: 0.018 # >= 3 sigma of real camera jitter; RuleMonitor checks R1 cleanly after retreat
+  goal_move_fail: 0.032     # >= 3 sigma of D455 far-corner thin-pole stereo jitter
+  tcp_push_offset_m: -0.0215 # pushes TCP +7.3 mm past gate line -> cube +33.1 mm (100% cliff drop on yel & blu)
+  tcp_lat_offset_m: -0.004  # compensates +4 mm taped passive-finger eccentricity without +X over-steering on blue_cube_2
+  edge_pass_extra_m: 0.010  # prevents premature non-fallen success at +20 mm on edge gates (forces cliff drop)
+rule_monitor:
+  real:
+    other_cube_move_m: 0.018
+    goal_move_m: 0.032
+push_safety:
+  h_min: 0.003              # TODO confirm with closed-gripper shape, TCP repeatability, table flatness
+  outline_margin: 0.000     # Sim ToolModel (20.3 mm) already embeds +14.5 mm margin over real 5.8 mm tapered tip
+  interp_step: 0.001        # 1 mm guard interpolation (removes 5 mm quantization clamp loss)
+  min_flange_radius: 0.365  # hard runtime guard against Body#2-Body#4 self-collision below z=0.18m (18:40 r_flange=0.3426m)
+  flange_keepout_z_max: 0.180
+  max_tcp_speed: 0.20       # 200 mm/s overhead transit cap
+  max_push_speed: 0.09      # 90 mm/s push cap (= 0.045 m / 0.5 s for Phase-2 45 mm steps without GuardedRobot time stretch)
+  confirmed: true           # R4 50mm air dry-run verified 2026-11-14 (guard_clamps=0, safety_stop=0, min_z_margin=55.0mm, ee_xy_margin=30.5mm)

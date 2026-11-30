@@ -1,0 +1,45 @@
+mode: sim
+camera:
+  model: D455
+  width: 1280
+  height: 720
+# auto = 씬 카메라 포즈(GT)에서 자동 계산. 고정값을 쓰려면 4x4 행렬 입력
+T_base_camera: auto
+hsv:                       # Sim 렌더링 기준 [lo(H,S,V), hi(H,S,V)] — scripts/sim_smoke_test로 튜닝
+  red:   [[0, 120, 70],  [10, 255, 255]]
+  red2:  [[170, 120, 70], [180, 255, 255]]
+  blue:  [[100, 120, 50], [130, 255, 255]]
+  yellow: [[20, 100, 100], [35, 255, 255]]   # PRD v3.3: yellow added, green removed
+
+sim:
+  headless: false
+  scene_usd: /home/epod/ros2_ws/projects/team9_project/assets/scene_e0509_table.usd  # 절대 경로로 지정
+  robot_prim: /World/e0509                      # 실제 로봇 prim 경로
+  camera_prim: /World/Table/RealSense_D455/RSD455/Camera_OmniVision_OV9782_Color # 실제 카메라 prim 경로
+  physics_dt: 0.008333                          # 1/120 s
+  render_every: 4
+  # Lula IK — Lula Robot Description Editor로 생성한 yaml + 동일 URDF
+  lula_description: assets/e0509_lula.yaml      # TODO
+  urdf: assets/e0509_rh_p12_rn.urdf             # TODO
+  ee_frame: tcp                                 # TODO: 손끝 중심 링크, +Z가 그리퍼 바깥 방향
+  arm_joints: [joint_1, joint_2, joint_3, joint_4, joint_5, joint_6]   # TODO: URDF 이름
+  ik_pos_tol: 0.001
+  reach_tol: 0.002
+  rot_speed_deg: 30.0                           # 방향 보간 속도 [deg/s]
+  gripper:
+    joints:                                     # TODO: URDF 이름/범위 확인 (rad)
+      - {name: rh_r1, open: 0.0, close: 1.05}
+      # mimic이 풀린 경우 추가:
+      # - {name: rh_l1, open: 0.0, close: 1.05}
+      # - {name: rh_r2, open: 0.0, close: 1.0}
+      # - {name: rh_l2, open: 0.0, close: 1.0}
+    max_effort: 20.0
+    settle_steps: 120
+    grasp_margin: 0.05                          # 닫힘 목표 대비 남은 각도 > 이 값이면 파지
+  cube:
+    mass: 0.03
+    friction: 0.7
+  randomize:                                    # 큐브 배치 범위(Workspace보다 안쪽)
+    x: [0.22, 0.50]
+    y: [-0.20, 0.28]
+    min_dist: 0.08

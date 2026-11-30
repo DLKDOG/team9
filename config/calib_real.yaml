@@ -1,0 +1,30 @@
+T_base_camera:
+- - 0.005457
+  - 0.754705
+  - 0.656041
+  - -0.881625
+- - 0.999412
+  - 0.01809
+  - -0.029123
+  - 0.109742
+- - -0.033847
+  - 0.655815
+  - -0.754163
+  - 0.899895
+- - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+calibration:
+  method: aruco_eye_to_hand
+  dictionary: DICT_4X4_50
+  marker_id: 0
+  marker_len_m: 0.03
+  n_samples: 10
+  rmse_mm: 1.284
+  max_mm: 2.202
+  p_flange_marker_mm:
+  - 0.084
+  - -13.615
+  - 145.95
+  timestamp: '2026-11-14T12:00:50'

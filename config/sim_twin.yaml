@@ -1,0 +1,61 @@
+# Isaac Sim 6.2 headless digital twin (adapters/sim). Owner: sim-twin agent.
+# Loaded by adapters.sim.load_sim_twin_cfg(); stack-core may merge the `sim_twin:` block into config/sim.yaml.
+# Geometry numbers are NOT duplicated here: they come from assets/scene_layout_1112.yaml and
+# assets/pusher_closed_measurement.json (source of truth). Units m / s / deg unless noted.
+sim_twin:
+  scene_usd: assets/scene_e0509_table_1112_v2.usd       # relative to the project root
+  layout_yaml: assets/scene_layout_1112.yaml
+  pusher_json: assets/pusher_closed_measurement.json
+  headless: true
+  physics_dt: 0.0166666667          # 1/60 s (= Isaac Lab push env choice); 1/120 selectable
+  device: cpu                       # CPU PhysX (deterministic, single env); renders read USD write-back
+  settle_s: 1.0                     # physics settle after start/reset before the first observation
+  robot:
+    disable_gravity: true           # real controller compensates gravity (same as Isaac Lab env)
+    solver_position_iterations: 16
+    solver_velocity_iterations: 1
+    # arm PD (rad units, PhysX tensor API). null = keep the USD drives (acceleration, very stiff).
+    arm_stiffness: null
+    arm_damping: null
+    gripper_stiffness: null
+    gripper_damping: null
+    home_joints_deg: [77.5, 23.9, 100.0, 0.0, 56.1, -102.5]   # = isaaclab_push e0509_cfg HOME (TCP 5 cm above contact z)
+  motion:
+    max_tcp_speed: 0.25             # m/s cap (PRD <= 250 mm/s)
+    max_tcp_acc: 0.5                # m/s^2 trapezoid ramp of the straight line
+    rot_speed_deg: 60.0             # deg/s orientation interpolation speed (slerp, same time base as the line)
+    reach_pos_tol: 0.002            # final TCP position tolerance [m]
+    reach_rot_tol_deg: 1.0
+    settle_timeout_s: 1.0           # hold the final setpoint at most this long to meet the tolerance
+    ik_iters_per_step: 3
+    ik_lambda: 0.01
+    vel_feedforward: true
+    max_joint_step_deg: 10.0        # per-physics-step joint target jump guard (IK flip detection)
+    log_every_move: true
+  tool:                              # push tool orientation helper (adapters.sim.tool_pose)
+    pitch_deg: 25.0                 # fingertip leads in the push direction (isaaclab_push tool_pitch_deg)
+    yaw_offset_deg: 0.0             # link_6 +X (wide face normal) = push direction
+    lowest_point_clearance: 0.005   # h_min used for the contact TCP height
+  contacts:
+    force_threshold: 0.01           # N; |F| above this = contact (PhysX contact force matrix)
+    pusher_links: [rh_p12_rn_base, rh_p12_rn_l1, rh_p12_rn_l2, rh_p12_rn_r1, rh_p12_rn_r2, link_6, link_5]
+  rules:
+    goal_tilt_fallen_deg: 15.0      # PRD 11.1 R2-1 default
+    cube_drop_below_top: 0.02       # PRD 11.1 O1: centre z < table top - 0.02
+  randomize:
+    gate_xy: 0.05                   # +/- m (gate pair rigid move, 100 mm spacing kept)
+    gate_yaw_deg: 15.0
+    cube_xy: 0.03                   # +/- m jitter around the reference layout
+    cube_yaw_deg: 10.0
+    min_cube_gap: 0.065             # centre distance between cubes (40 mm cubes + 25 mm)
+    min_goal_gap: 0.06              # cube centre to goal centre
+  camera:
+    source: auto                    # auto | scene | equivalent (auto: scene D455 prim if loaded & rigid)
+    scene_prim: /World/Table/RealSense_D455/RSD455/Camera_OmniVision_OV9782_Color
+    equivalent_prim: /World/SimTwin/D455_Color
+    width: 1280
+    height: 720
+    warmup_updates: 6
+    render_updates: 3
+  record:
+    frames_dir: logs/sim_twin/frames   # optional episode frames (SimTwin.record_frame)

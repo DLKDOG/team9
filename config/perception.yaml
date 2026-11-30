@@ -1,0 +1,70 @@
+# Perception defaults (owner: perception agent). Loaded by perception.detector.perception_params(cfg).
+# Precedence (low -> high): perception/detector.py DEFAULTS < common < <mode> (sim|real) < cfg["perception"]
+# (keys merged into config/{sim,real}.yaml by stack-core) ; HSV: per colour, cfg["hsv"][color] wins.
+# All lengths in metres, robot BASE frame.
+common:
+  colors: [red, blue, yellow]
+  per_color: {cubes: 2, goals: 2}
+  cube_size: 0.04
+  goal: {base_radius: 0.02, base_height: 0.01, pole_radius: 0.0075, height: 0.16}
+  topple_tilt_deg: 15.0            # PRD 11.1 design value (upright = tilt < this)
+  table:
+    auto_plane: true               # fit the table plane from depth (non-coloured pixels near table_z)
+    plane_window: 0.02             # |z - table_z| window for plane fit points
+    max_plane_tilt_deg: 3.0        # larger -> calibration suspicious, fall back to configured z
+  max_depth: 2.5
+  undistort: true                  # camera.dist (RealSense colour Brown-Conrady, OpenCV convention as in
+                                   # tools/calibrate_camera.py) -> undistort RGB + aligned depth before detection
+  min_blob_px: 25                  # colour components smaller than this are noise
+  heights:                         # classification by height above the table top
+    obj_min: 0.004                 # below: table / mask bleeding
+    base_side_max: 0.008           # goal base side wall band [obj_min, base_side_max]
+    cube_max: 0.050                # cube points: h <= cube_max (cube top 0.040)
+    pole_min: 0.056                # pole-only points: h >= pole_min
+    top_band: 0.004                # cube top face: |h - cube_size| <= top_band
+  goal_fit:
+    exclusion_margin: 0.006        # colour points within (base_radius + margin) of a pole axis belong to the goal
+    min_pole_points: 40
+    voxel: 0.012
+    silhouette: true               # refine the axis with pole/base image edges jointly with depth points
+  cube_fit:
+    voxel: 0.008
+    min_points: 40
+    silhouette: true               # refine x, y, yaw by fitting the projected cube silhouette to the mask
+    occluder_depth_margin: 0.01    # outside pixel not table and not this much behind -> occlusion edge (ignored)
+    edge_probe_px: 3               # outside depth probed this many px away (D455 edge fattening / misregistration)
+    max_shift_from_init: 0.015     # (up to 2x for a tight, well-conditioned fit on >= 40 edges)
+    top_containment: true          # observed top-face points must lie inside the fitted top square
+    top_containment_tol: 0.002     # slack for depth edge fattening
+    top_face_std: 0.0015           # std of a full top-face rect side, used to condition occluded silhouette fits
+  tracking:
+    max_match_dist: 0.12           # prior -> detection association gate
+  confidence:
+    min_visible_fraction: 0.35     # below (and top face < min_top_fraction): report visible=false (occluded)
+    min_top_fraction: 0.6          # visible part of the top face (minAreaRect area / size^2)
+    min_top_fraction_fit: 0.4      # ... or this much top face + a well-conditioned silhouette fit (std<=2mm, rms<=1px)
+    min_fit_edges: 40              # ... or a tight silhouette fit (rms<=0.8px) on >= this many unoccluded edges
+    min_visible_fraction_fit: 0.2  #     and at least this visible fraction (std inflated to >= 2 mm)
+    position_std_floor: 0.0005
+sim:
+  pixel_center_offset: 0.5         # Isaac Sim K (cx = W/2) uses the continuous [0, W] image convention
+  table_z: -0.03                   # world 0.78 - base 0.81
+  table_xy_min: [-0.185, -0.25]
+  table_xy_max: [0.385, 0.95]
+  confidence: {position_std_floor: 0.001}   # render-vs-GT residual ~0.4 mm + fit noise
+  hsv:                             # Isaac Sim RTX render of scene_e0509_table_1112_v2.usd (PLA materials)
+    red:    [[0, 120, 60], [8, 255, 255]]
+    red2:   [[172, 120, 60], [180, 255, 255]]
+    blue:   [[105, 120, 40], [130, 255, 255]]
+    yellow: [[22, 120, 60], [38, 255, 255]]
+real:
+  pixel_center_offset: 0.0         # librealsense / OpenCV convention (integer pixel = centre)
+  table_z: null                    # R1: measured table top in base frame (null -> auto plane only)
+  table_xy_min: null               # R1 measurement (null -> layout-derived default)
+  table_xy_max: null
+  confidence: {position_std_floor: 0.002}   # D455 depth noise + hand-eye calibration error dominate
+  hsv:                             # starting point, tune with tools/hsv_tuner.py (R3)
+    red:    [[0, 120, 70], [10, 255, 255]]
+    red2:   [[170, 120, 70], [180, 255, 255]]
+    blue:   [[100, 120, 50], [130, 255, 255]]
+    yellow: [[20, 100, 80], [35, 255, 255]]

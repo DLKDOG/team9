@@ -1,0 +1,91 @@
+cube_size: 0.04
+z_layers: [0.02, 0.06, 0.10]        # 층별 큐브 중심 높이 [m]
+table_center: [0.35, 0.0]           # 실측값으로 갱신
+workspace:                          # 로봇 베이스 기준 [m]
+  x: [0.15, 0.55]
+  y: [-0.25, 0.35]
+  z: [0.015, 0.45]
+motion:
+  max_tcp_speed: 0.25               # m/s (≤ 250 mm/s)
+  transit_clearance: 0.06           # 들고 이동하는 큐브 바닥 ↔ 최고 큐브 꼭대기 여유 [m]
+  min_transit_z: 0.15               # 수평 이동 최소 높이 (TCP) [m]
+  place_release_offset: 0.002       # 목표 Z보다 2 mm 위에서 개방
+  interp_step: 0.005                # 궤적 검사 간격 [m]
+  slow_speed: 0.05                  # 하강/리프트 속도 [m/s]
+  grasp_z_offset: 0.0               # 파지 높이 보정 (+ 위로) [m]
+  grasp_retry: 1                    # 파지 실패 시 재시도 횟수
+gripper_geom:                       # [개선 1] 간섭 검사용 (RH-P12-RN(A) 실측 필요)
+  open_width: 0.106                 # 완전 열림 시 손가락 안쪽 간격 [m]
+  finger_thickness: 0.015           # TODO 실측: 열림 방향 손가락 두께
+  finger_width: 0.025               # TODO 실측: 열림 수직 방향 손가락 폭
+  open_axis_tool: [0.0, 1.0, 0.0]   # TODO 확인: 공구 좌표계에서 손가락 열림 축
+  margin: 0.005                     # 큐브 주변 여유 [m]
+ik:                                 # [개선 3·4]
+  preflight_step: 0.01              # 사전 IK 검사 간격 [m]
+  jump_base_deg: 2.0                # 관절 변화 허용 = base + per_cm·거리[cm] + per_deg·회전[deg]
+  jump_per_cm_deg: 15.0
+  jump_per_rot_deg: 1.5
+verify:                             # 단계별 검증과 최종 성공 판정 공통 기준
+  xy_tol: 0.005                     # 상하 정렬 허용 [m] (PRD 5 mm)
+  z_tol: 0.008                      # 층 높이 허용 [m]
+# x,y,z[m] + 두산 ZYZ Euler (A,B,C)[deg]. (0,180,0) = 공구 하향
+home_pose: [0.35, 0.0, 0.30, 0.0, 180.0, 0.0]
+log_dir: logs
+
+# ======================================================================================================
+# PRD v3.3 block-pushing stack (push_main.py). All coordinates in the ROBOT BASE frame [m], poses
+# [x, y, z, A, B, C(deg, Doosan ZYZ)]. Reference values = assets/scene_layout_1112.yaml converted to base
+# (base pose in world (-0.10, -0.35, 0.81), identity rotation). Real values must be re-measured (real.yaml).
+# ======================================================================================================
+table:                              # §9.11 EE XY bound (whole tool outline must stay inside)
+  xy_min: [-0.185, -0.25]
+  xy_max: [0.385, 0.95]
+  top_z: -0.03
+pusher:                             # §14.2: the gripper is a fixed, closed pusher (no open/close commands)
+  mode: fixed_closed_pusher
+  tcp_offset_z: 0.124831            # closed-gripper TCP along link_6 +Z [m]
+  tool_pitch_deg: 25.0              # push pose B = 180 - 25, C = 180, A = push heading
+  measurement: assets/pusher_closed_measurement.json
+push_safety:                        # PushGuard (safety/guard.py) — checked at plan time, before and during motion
+  h_min: 0.003                      # §9.12 tool lowest point >= table top + h_min (contact pose: 5 mm)
+  outline_margin: 0.005             # tool outline vs table XY edge
+  max_tcp_speed: 0.10               # transit cap [m/s]
+  max_push_speed: 0.06              # contact-band cap [m/s]
+  max_tcp_z: 0.45
+  base_keepout_radius: 0.20         # TCP radius around the base axis forbidden below table + 0.20
+  max_reach_radius: 0.80
+  interp_step: 0.005
+  confirmed: true                   # sim reference values; real.yaml sets false until measured
+push_planner:                       # planning/push_planner.py PlannerConfig overrides
+  res: 0.02
+  cube_margin: 0.005
+  goal_margin: 0.005
+  pusher_cube_margin: 0.002
+  pusher_goal_margin: 0.005
+  table_margin: 0.005
+  safe_z_margin: 0.03               # transit: tool lowest point >= goal top (table + 0.16) + 0.03
+  max_replans_per_cube: 2
+  max_intermediate_legs: 3
+rule_monitor:                       # monitor/rule_monitor.py (§5.2, §11.1)
+  tilt_deg: 15.0
+  drop_below_top_m: 0.02
+  goal_move_m: 0.01
+  real:
+    other_cube_move_m: 0.005
+    goal_move_m: 0.01
+    pass_margin_m: 0.003
+    cross_margin_m: 0.003
+    goal_invisible_is_fall: true
+language:
+  min_confidence: 0.8
+  allow_shorthand: true
+  cosmos_enabled: true
+  cosmos_mode: fallback               # fallback: 0ms rule_parser first, Cosmos Reason 2 on unstructured inputs
+  cosmos:
+    python: /home/epod/cosmos-reason2/.venv/bin/python
+    model: nvidia/Cosmos-Reason2-2B
+    startup_timeout_s: 120.0
+    request_timeout_s: 20.0
+    lazy: true
+push_home_pose: [0.10, 0.30, 0.25, 90.0, 155.0, 180.0]   # parking pose after a run (above the scene)
+push_log_dir: logs/push_runs

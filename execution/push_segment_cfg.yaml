@@ -1,0 +1,48 @@
+# push_segment.py configuration (PRD §10.0.1 item 7). All geometry in the ROBOT BASE frame (m, deg).
+# Can also be placed as a `push_segment:` section of config/real.yaml / config/sim.yaml and loaded with
+#   PushSegmentConfig.from_yaml("config/real.yaml")          (picks the push_segment section)
+# Keys that are omitted take the defaults of PushSegmentConfig (= training values).
+push_segment:
+  # ---- controller -------------------------------------------------------------------------------
+  # Default = rl: residual RL policy model_1729 (stage 5 overnight, exported to 20261114_054026; replaces stage-4
+  # model_600 20261113_160611 after passing all Runbook §8 criteria). Fallback: `mode: scripted` (needs no torch / policy).
+  mode: rl                     # rl | scripted
+  # policy dir produced by isaaclab_push/scripts/export_policy.py (policy_full.pt + push_policy_spec.json).
+  # Switch policies (e.g. an overnight stage-5 export) by changing only this path.
+  # policies/push_gate_e0509/CURRENT is a symlink to the same dir (kept in sync for tools that use it).
+  policy_dir: policies/push_gate_e0509/20261114_054026
+  strict_spec_check: true      # rl: refuse to run if the spec disagrees with this file
+  # ---- geometry (base frame; derive from the Lab scene layout = world - base (-0.10, -0.35, 0.81)) ----
+  scene_layout: assets/scene_layout_1112.yaml   # remove to use the explicit values below
+  # table_xy_min: [-0.185, -0.25]
+  # table_xy_max: [0.385, 0.95]
+  # table_top_z: -0.03
+  # stand_center_xy: [0.0, 0.0]
+  # stand_size_xy: [0.22, 0.18]
+  # ---- Safety Guard (identical to training) -------------------------------------------------------
+  table_margin: 0.01
+  base_keepout_radius: 0.20
+  max_reach_radius: 0.80
+  stand_keepout_margin: 0.06
+  # ---- tool: pendant TCP must be link_6 + (0, 0, 0.124831) m, no rotation (R1) ------------------------
+  tool_pitch_deg: 25.0         # fingertip leads along the push direction (training value)
+  tool_yaw_offset_deg: 0.0
+  lowest_point_clearance: 0.005  # contact height rule -> contact TCP z = table_top + 0.00862 m
+  min_lowest_clearance: 0.003    # hard check: tool lowest point >= table_top + 3 mm
+  z_tol: 0.01
+  # ---- motion -----------------------------------------------------------------------------------
+  # action_scale / max_step / max_push_speed / start_back_extra default to 0.03 / 0.03 / 0.06 / 0.01
+  # and auto-sync from policy_dir/push_policy_spec.json when auto_sync_spec is true (e.g. 0.045 / 0.045 / 0.09 / 0.015 for Phase-2).
+  step_time: 0.5               # one action = 0.5 s linear move; speed = step / step_time
+  approach_speed: 0.05
+  approach_dz: 0.08
+  dry_run_z_offset: 0.0        # e.g. 0.05 for the R4 dry run (whole segment 5 cm above the contact height)
+  # ---- observation ------------------------------------------------------------------------------
+  object_obs_delay_steps: auto # auto: rl -> 1 (training-identical, objects from the previous observation), scripted -> 0 (fresh)
+  zero_obstacle_obs: auto      # auto = from the policy spec (obstacle_slots_seen_in_training)
+  # ---- judging (training thresholds; real-only: goal_move_fail replaces the pole contact sensor) ----
+  max_steps: 40
+  other_cube_move_fail: 0.005
+  goal_move_fail: 0.010
+  goal_tilt_fail_deg: 15.0
+  yaw_truncate_deg: 45.0       # overhead camera occlusion can perturb partial-mask yaw; real 86-99 mm gates clear 40 mm cube at any yaw

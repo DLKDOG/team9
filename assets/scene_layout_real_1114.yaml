@@ -1,0 +1,251 @@
+# Real-robot digital twin layout measured 2026-11-14 on the white pegboard (-X forward layout),
+# mapped by exact rigid J1 azimuth rotation Rz(-90 deg) (x_sim_base = y_real, y_sim_base = -x_real)
+# onto the Isaac Sim Table cuboid (world = sim_base + [-0.10, -0.35, 0.81]) so that:
+#   1) J2, J3, J4, J5, J6, r_flange, and all gate-frame observations [0:26] are 100% identical to real hardware,
+#   2) yellow_gate (left cliff) and blue_gate (right cliff) sit at the physical Table edges (-0.285 / +0.285)
+#      for true PhysX gravity cliff-drop simulation, and red_gate sits at the interior with a 105.6 mm far cliff,
+#   3) Goal mass = 0.020 kg (measured on real scale) and Cube mass = 0.0328 kg (derived from goal density 0.5119 g/cm^3).
+source_usd: assets/scene_e0509_table_1112_v2.usd
+generated_by: phase2_real_twin_1115 (from logs/push_runs/20261114_183115_run-183115-001/world_before.json + config/real.yaml)
+generated_at: '2026-11-15T20:05:00+09:00'
+frame: world
+real_azimuth_rotation_deg: -90.0
+units: {length: m, angle: rad, mass: kg, metersPerUnit: 1.0, kilogramsPerUnit: 1.0, up_axis: Z}
+conventions: {quat: wxyz, rotation_matrix: column-vector (p_world = R @ p_local + t), cube_yaw: angle of cube local +X in world XY, goal_xy: root Xform origin = base bottom centre}
+table:
+  prim: /World/Table
+  top_z: 0.78
+  xy_min: [-0.285, -0.23]
+  xy_max: [0.285, 0.39]
+  bottom_z: -0.02
+  size: [0.57, 0.62, 0.8]
+  center: [0.0, 0.08, 0.38]
+  collision_approximation: boundingCube
+  physics_material: {path: /World/WorkbenchMaterial, static_friction: 0.7, dynamic_friction: 0.5, restitution: 0.0}
+robot_stand:
+  prim: /World/Bottom
+  shape: box
+  center: [-0.1, -0.35, 0.795]
+  size: [0.22, 0.18, 0.03]
+  top_z: 0.81
+  bottom_z: 0.78
+  xy_min: [-0.21, -0.44]
+  xy_max: [0.01, -0.26]
+  yaw: 0.0
+  physics_material: null
+robot:
+  usd: ../../../src/doosan-robot2/dsr_description2/urdf/e0509_with_gripper_isaac.usd
+  usd_abs: /home/epod/ros2_ws/src/doosan-robot2/dsr_description2/urdf/e0509_with_gripper_isaac.usd
+  prim: /World/e0509
+  articulation_root: /World/e0509/root_joint
+  base_pose_world:
+    xyz: [-0.1, -0.35, 0.81]
+    quat_wxyz: [1.0, 0.0, 0.0, 0.0]
+  base_pose_world_yaw: 0.0
+  base_link_pose_world:
+    xyz: [-0.1, -0.35, 0.81]
+    quat_wxyz: [1.0, 0.0, 0.0, 0.0]
+  arm_joints: [joint_1, joint_2, joint_3, joint_4, joint_5, joint_6]
+  gripper_joints: [rh_p12_rn, rh_l1, rh_r2, rh_l2]
+  home_positions_rad: {joint_1: 0.0, joint_2: 0.0, joint_3: 0.0, joint_4: 0.0, joint_5: 0.0, joint_6: 0.0}
+  flange_link: link_6
+  gripper_closed_positions_rad: {rh_p12_rn: 1.0799052, rh_l1: 1.0799052, rh_r2: 0.9999214, rh_l2: 0.9999214}
+pusher:
+  fixed_closed: true
+  flange_link: link_6
+  tcp_link6:
+    xyz: [0.0, 1.0e-07, 0.1248313]
+    quat_wxyz: [1.0, 0.0, 0.0, 0.0]
+  lowest_point_offset_along_tool_axis: 0.1448313
+  lowest_point_link6: [0.0, 2.72e-05, 0.1448313]
+  tcp_height_above_lowest_point: 0.02
+  finger_bbox_link6:
+    min: [-0.013, -0.0503478, 0.0440037]
+    max: [0.013, 0.0503479, 0.1448328]
+  measurement: assets/pusher_closed_measurement.json
+  measured_real: true
+physics_material: {path: /World/Physics_Materials/HighFriction_Rubber, static_friction: 1.1, dynamic_friction: 0.85, restitution: 0.0, measured: false,
+  applies_to: 'cubes and goals (Base, Pole)'}
+cubes:
+- id: yellow_cube_1
+  color: yellow
+  size: 0.04
+  mass: 0.0328
+  xy: [-0.0638, 0.1400]
+  z: 0.8
+  yaw: 0.15
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: yellow_cube_2
+  color: yellow
+  size: 0.04
+  mass: 0.0328
+  xy: [-0.1837, 0.1330]
+  z: 0.8
+  yaw: -0.14
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: red_cube_1
+  color: red
+  size: 0.04
+  mass: 0.0328
+  xy: [0.0050, 0.1400]
+  z: 0.8
+  yaw: -0.08
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: red_cube_2
+  color: red
+  size: 0.04
+  mass: 0.0328
+  xy: [-0.0009, 0.2139]
+  z: 0.8
+  yaw: 0.05
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: blue_cube_1
+  color: blue
+  size: 0.04
+  mass: 0.0328
+  xy: [0.1900, 0.1381]
+  z: 0.8
+  yaw: -0.01
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: blue_cube_2
+  color: blue
+  size: 0.04
+  mass: 0.0328
+  xy: [0.0877, 0.1487]
+  z: 0.8
+  yaw: -0.04
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+goals:
+- id: yellow_goal_1
+  color: yellow
+  xy: [-0.24808, 0.06903]
+  bottom_z: 0.78
+  base_radius: 0.02
+  base_height: 0.01
+  pole_radius: 0.0075
+  height: 0.16
+  mass: 0.020
+  com_height: 0.0592714
+  tip_angle_deg: 18.6459954
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: yellow_goal_2
+  color: yellow
+  xy: [-0.25221, 0.18289]
+  bottom_z: 0.78
+  base_radius: 0.02
+  base_height: 0.01
+  pole_radius: 0.0075
+  height: 0.16
+  mass: 0.020
+  com_height: 0.0592714
+  tip_angle_deg: 18.6459954
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: red_goal_1
+  color: red
+  xy: [0.06340, 0.28011]
+  bottom_z: 0.78
+  base_radius: 0.02
+  base_height: 0.01
+  pole_radius: 0.0075
+  height: 0.16
+  mass: 0.020
+  com_height: 0.0592714
+  tip_angle_deg: 18.6459954
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: red_goal_2
+  color: red
+  xy: [-0.04937, 0.28878]
+  bottom_z: 0.78
+  base_radius: 0.02
+  base_height: 0.01
+  pole_radius: 0.0075
+  height: 0.16
+  mass: 0.020
+  com_height: 0.0592714
+  tip_angle_deg: 18.6459954
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: blue_goal_1
+  color: blue
+  xy: [0.24965, 0.07447]
+  bottom_z: 0.78
+  base_radius: 0.02
+  base_height: 0.01
+  pole_radius: 0.0075
+  height: 0.16
+  mass: 0.020
+  com_height: 0.0592714
+  tip_angle_deg: 18.6459954
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+- id: blue_goal_2
+  color: blue
+  xy: [0.25112, 0.20167]
+  bottom_z: 0.78
+  base_radius: 0.02
+  base_height: 0.01
+  pole_radius: 0.0075
+  height: 0.16
+  mass: 0.020
+  com_height: 0.0592714
+  tip_angle_deg: 18.6459954
+  contact_offset: 0.005
+  rest_offset: 0.001
+  ccd: true
+gates:
+- id: yellow_gate
+  color: yellow
+  goal_ids: [yellow_goal_1, yellow_goal_2]
+  segment_xy:
+  - [-0.24808, 0.06903]
+  - [-0.25221, 0.18289]
+  center_distance: 0.11394
+  pole_gap: 0.09894
+  effective_opening: 0.07394
+  at_table_edge: true
+  edge_side_normal_xy: [-0.99934, -0.03625]
+  edge_distance: 0.03485
+- id: red_gate
+  color: red
+  goal_ids: [red_goal_1, red_goal_2]
+  segment_xy:
+  - [0.06340, 0.28011]
+  - [-0.04937, 0.28878]
+  center_distance: 0.11310
+  pole_gap: 0.09810
+  effective_opening: 0.07310
+  at_table_edge: false
+  edge_side_normal_xy: [0.07663, 0.99706]
+  edge_distance: 0.10555
+- id: blue_gate
+  color: blue
+  goal_ids: [blue_goal_1, blue_goal_2]
+  segment_xy:
+  - [0.24965, 0.07447]
+  - [0.25112, 0.20167]
+  center_distance: 0.12721
+  pole_gap: 0.11221
+  effective_opening: 0.08721
+  at_table_edge: true
+  edge_side_normal_xy: [0.99993, -0.01161]
+  edge_distance: 0.03461

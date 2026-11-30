@@ -1,0 +1,69 @@
+#usda 1.0
+(
+    customLayerData = {
+        string generated_by = "scripts/scene_setup/t3_export_lab_assets.py"
+        string source_sha256 = "0177b76eb67f003b41c532c2650fe5fd6f7f9c94ad149e9e10fda14bd1606c55"
+        string source_usd = "assets/scene_e0509_table_1112_v2.usd"
+    }
+    defaultPrim = "cube_red"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "cube_red" (
+    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysxRigidBodyAPI", "PhysicsMassAPI"]
+)
+{
+    bool physics:kinematicEnabled = 0
+    float physics:mass = 0.05
+    bool physics:rigidBodyEnabled = 1
+    bool physxRigidBody:enableCCD = 1
+    float physxRigidBody:sleepThreshold = 0
+
+    def Scope "Looks"
+    {
+        def Material "visual_material"
+        {
+            token outputs:surface.connect = </cube_red/Looks/visual_material/shader.outputs:surface>
+
+            def Shader "shader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float3 inputs:diffuseColor = (1, 0, 0)
+                token outputs:surface
+            }
+        }
+
+        def Material "HighFriction_Rubber" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 1.2
+            float physics:restitution = 0
+            float physics:staticFriction = 1.5
+        }
+    }
+
+    def Cube "Cube" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
+        rel material:binding = </cube_red/Looks/visual_material> (
+            bindMaterialAs = "strongerThanDescendants"
+        )
+        rel material:binding:physics = </cube_red/Looks/HighFriction_Rubber> (
+            bindMaterialAs = "strongerThanDescendants"
+        )
+        bool physics:collisionEnabled = 1
+        float physxCollision:contactOffset = 0.005
+        float physxCollision:minTorsionalPatchRadius = 0.8
+        float physxCollision:restOffset = 0.001
+        float physxCollision:torsionalPatchRadius = 1
+        double size = 1
+        float3 xformOp:scale = (0.04, 0.04, 0.04)
+        uniform token[] xformOpOrder = ["xformOp:scale"]
+    }
+}
+
